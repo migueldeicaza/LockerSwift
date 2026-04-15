@@ -1,0 +1,49 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <div class="page-header">
+        <h2>Knowledge Bases</h2>
+    </div>
+
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">Create Knowledge Base</h3>
+        <form method="post" action="/#(workspace.slug)/knowledge-bases" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: end;">
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                <label for="name">Name</label>
+                <input type="text" id="name" name="name" required placeholder="e.g. Product Docs">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="description">Description</label>
+                <input type="text" id="description" name="description" placeholder="Optional" style="width: 200px;">
+            </div>
+            <button type="submit" class="btn btn-primary">Create</button>
+        </form>
+    </div>
+
+    <div class="card" style="padding: 0;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Tags</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                #for(kb in knowledgeBases):
+                <tr>
+                    <td><a href="/#(workspace.slug)/knowledge-bases/#(kb.id)" style="font-weight: 500;">#(kb.name)</a></td>
+                    <td style="color: var(--text-muted); font-size: 13px;">#(kb.tagNames)</td>
+                    <td>#(kb.status)</td>
+                    <td style="color: var(--text-muted); font-size: 13px;">#(kb.createdAt)</td>
+                    <td>
+                        <a href="/#(workspace.slug)/knowledge-bases/#(kb.id)" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11px;">Open</a>
+                    </td>
+                </tr>
+                #endfor
+            </tbody>
+        </table>
+    </div>
+    #endexport
+#endextend

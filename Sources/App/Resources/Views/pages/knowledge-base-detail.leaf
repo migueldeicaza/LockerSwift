@@ -1,0 +1,53 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <div class="page-header">
+        <div>
+            <h2>#(kb.name)</h2>
+            <div style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">
+                #(kb.description) &middot; Tags: #(kb.tagNames) &middot; Status: #(kb.status)
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <a href="/#(workspace.slug)/knowledge-bases/#(kbId)/chat" class="btn btn-secondary btn-sm">Chat</a>
+            <form method="post" action="/#(workspace.slug)/knowledge-bases/#(kbId)/ingest-all" style="display:inline;">
+                <button type="submit" class="btn btn-primary btn-sm">Ingest All</button>
+            </form>
+            <form method="post" action="/#(workspace.slug)/knowledge-bases/#(kbId)/delete" onsubmit="return confirm('Delete this knowledge base?')" style="display:inline;">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Wiki Graph Visualization -->
+    #if(wikiGraph):
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">Page Relationships</h3>
+        <locker-wiki-graph data='#(wikiGraph)'></locker-wiki-graph>
+    </div>
+    #endif
+
+    <!-- Wiki pages -->
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">Wiki Pages</h3>
+        #for(page in wikiPages):
+        <div style="padding: 8px 0; border-bottom: 1px solid var(--border);">
+            <a href="/#(workspace.slug)/knowledge-bases/#(kbId)/wiki/#(page)">#(page)</a>
+        </div>
+        #endfor
+        <div style="margin-top: 12px;">
+            <a href="/#(workspace.slug)/knowledge-bases/#(kbId)/wiki/index.md" class="btn btn-secondary btn-sm">View Index</a>
+        </div>
+    </div>
+
+    <!-- Conversations -->
+    <div class="card">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">Recent Conversations</h3>
+        #for(conv in conversations):
+        <div style="padding: 8px 0; border-bottom: 1px solid var(--border);">
+            <a href="/#(workspace.slug)/knowledge-bases/#(kbId)/chat/#(conv.id)">#(conv.title)</a>
+            <span style="color: var(--text-muted); font-size: 12px; margin-left: 8px;">#(conv.createdAt)</span>
+        </div>
+        #endfor
+    </div>
+    #endexport
+#endextend

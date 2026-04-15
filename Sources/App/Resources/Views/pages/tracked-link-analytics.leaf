@@ -1,0 +1,80 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <div class="page-header">
+        <div>
+            <h2>#(link.name)</h2>
+            <div style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">
+                #(link.itemName) &middot; <code>/t/#(link.token)</code>
+            </div>
+        </div>
+        <a href="/#(workspace.slug)/tracked-links" class="btn btn-secondary btn-sm">Back to Links</a>
+    </div>
+
+    <!-- Stats cards -->
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;">
+        <div class="card" style="text-align: center;">
+            <div style="font-size: 32px; font-weight: 700;">#(totalViews)</div>
+            <div style="color: var(--text-muted); font-size: 13px;">Total Views</div>
+        </div>
+        <div class="card" style="text-align: center;">
+            <div style="font-size: 32px; font-weight: 700;">#(totalDownloads)</div>
+            <div style="color: var(--text-muted); font-size: 13px;">Downloads</div>
+        </div>
+        <div class="card" style="text-align: center;">
+            <div style="font-size: 32px; font-weight: 700;">#(uniqueVisitors)</div>
+            <div style="color: var(--text-muted); font-size: 13px;">Unique Visitors</div>
+        </div>
+    </div>
+
+    <!-- Top countries & browsers -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+        <div class="card">
+            <h3 style="font-size: 14px; margin-bottom: 12px; color: var(--text-muted);">Top Countries</h3>
+                #for(c in topCountries):
+                <div style="display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px;">
+                    <span>#(c.country)</span>
+                    <span style="color: var(--text-muted);">#(c.count)</span>
+                </div>
+                #endfor
+        </div>
+        <div class="card">
+            <h3 style="font-size: 14px; margin-bottom: 12px; color: var(--text-muted);">Top Browsers</h3>
+                #for(b in topBrowsers):
+                <div style="display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px;">
+                    <span>#(b.browser)</span>
+                    <span style="color: var(--text-muted);">#(b.count)</span>
+                </div>
+                #endfor
+        </div>
+    </div>
+
+    <!-- Recent events -->
+    <h3 style="font-size: 18px; margin-bottom: 12px;">Recent Events</h3>
+    <div class="card" style="padding: 0;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Time</th>
+                    <th>Location</th>
+                    <th>Browser</th>
+                    <th>Device</th>
+                    <th>Referrer</th>
+                </tr>
+            </thead>
+            <tbody>
+                #for(event in events):
+                <tr>
+                    <td style="text-transform: capitalize;">#(event.eventType)</td>
+                    <td style="font-size: 13px; color: var(--text-muted);">#(event.timestamp)</td>
+                    <td style="font-size: 13px;">#(event.city) #(event.country)</td>
+                    <td style="font-size: 13px;">#(event.browser)</td>
+                    <td style="font-size: 13px;">#(event.deviceType)</td>
+                    <td style="font-size: 13px; max-width: 200px; overflow: hidden; text-overflow: ellipsis;">#(event.referrer)</td>
+                </tr>
+                #endfor
+            </tbody>
+        </table>
+    </div>
+    #endexport
+#endextend

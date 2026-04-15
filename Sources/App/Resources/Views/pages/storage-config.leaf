@@ -1,0 +1,97 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <div class="page-header">
+        <h2>Storage Configuration</h2>
+    </div>
+
+    #if(success):
+    <div class="alert alert-success" style="margin-bottom: 16px;">
+        #if(success == "saved"):Storage configuration saved.
+        #elseif(success == "test_passed"):Connection test passed!
+        #elseif(success == "removed"):Custom storage removed. Files will now use platform storage.
+        #else:#(success)#endif
+    </div>
+    #endif
+
+    #if(error):
+    <div class="alert alert-error" style="margin-bottom: 16px;">#(error)</div>
+    #endif
+
+    <!-- Current config -->
+    #if(config):
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">Active Configuration</h3>
+        <div style="display: grid; grid-template-columns: 120px 1fr; gap: 8px; font-size: 14px;">
+            <span style="color: var(--text-muted);">Provider:</span>
+            <span style="text-transform: uppercase; font-weight: 500;">#(config.provider)</span>
+            <span style="color: var(--text-muted);">Bucket:</span>
+            <span>#(config.bucket)</span>
+            #if(config.region):
+            <span style="color: var(--text-muted);">Region:</span>
+            <span>#(config.region)</span>
+            #endif
+            #if(config.endpoint):
+            <span style="color: var(--text-muted);">Endpoint:</span>
+            <span style="font-size: 13px; word-break: break-all;">#(config.endpoint)</span>
+            #endif
+            #if(config.lastTestedAt):
+            <span style="color: var(--text-muted);">Last Tested:</span>
+            <span style="color: var(--success);">#(config.lastTestedAt)</span>
+            #endif
+        </div>
+        <div style="margin-top: 16px;">
+            <form method="post" action="/#(workspace.slug)/storage/remove" onsubmit="return confirm('Remove custom storage? New uploads will use platform storage. Existing files will still be accessible.')" style="display: inline;">
+                <button type="submit" class="btn btn-danger btn-sm">Remove Custom Storage</button>
+            </form>
+        </div>
+    </div>
+    #endif
+
+    <!-- Configure form -->
+    <div class="card">
+        <h3 style="font-size: 16px; margin-bottom: 16px;">#if(config):Update#else:Configure#endif Custom Storage (BYOB)</h3>
+        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 16px;">
+            Bring your own S3 or R2 bucket. New uploads will be stored in your bucket.
+        </p>
+        <form method="post" action="/#(workspace.slug)/storage">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group">
+                    <label for="provider">Provider</label>
+                    <select id="provider" name="provider" style="padding: 10px; width: 100%; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text);">
+                        <option value="s3" #if(config.provider == "s3"):selected#endif>AWS S3</option>
+                        <option value="r2" #if(config.provider == "r2"):selected#endif>Cloudflare R2</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="bucket">Bucket Name</label>
+                    <input type="text" id="bucket" name="bucket" required value="#if(config):#(config.bucket)#endif">
+                </div>
+                <div class="form-group">
+                    <label for="region">Region</label>
+                    <input type="text" id="region" name="region" placeholder="us-east-1" value="#if(config.region):#(config.region)#endif">
+                </div>
+                <div class="form-group">
+                    <label for="endpoint">Endpoint (optional)</label>
+                    <input type="text" id="endpoint" name="endpoint" placeholder="Custom S3 endpoint" value="#if(config.endpoint):#(config.endpoint)#endif">
+                </div>
+                <div class="form-group">
+                    <label for="accessKeyId">Access Key ID</label>
+                    <input type="text" id="accessKeyId" name="accessKeyId" required placeholder="AKIA...">
+                </div>
+                <div class="form-group">
+                    <label for="secretAccessKey">Secret Access Key</label>
+                    <input type="password" id="secretAccessKey" name="secretAccessKey" required>
+                </div>
+                <div class="form-group">
+                    <label for="accountId">Account ID (R2 only)</label>
+                    <input type="text" id="accountId" name="accountId" placeholder="Cloudflare account ID">
+                </div>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 8px;">
+                <button type="submit" class="btn btn-primary">Save Configuration</button>
+                <button type="submit" formaction="/#(workspace.slug)/storage/test" class="btn btn-secondary">Test Connection</button>
+            </div>
+        </form>
+    </div>
+    #endexport
+#endextend

@@ -1,0 +1,42 @@
+#extend("layouts/base"):
+    #export("styles"):
+    <style>
+        .auth-container {
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh;
+        }
+        .auth-card { width: 100%; max-width: 400px; }
+        .auth-card h2 { text-align: center; margin-bottom: 24px; font-size: 24px; }
+        .auth-footer { text-align: center; margin-top: 16px; font-size: 14px; color: var(--text-muted); }
+    </style>
+    #endexport
+
+    #export("body"):
+    <div class="auth-container">
+        <div class="auth-card card">
+            <h2>Create an Account</h2>
+            #if(error):
+            <div class="alert alert-error">An account with that email already exists.</div>
+            #endif
+            <form method="post" action="/register">
+                <div class="form-group">
+                    <label for="name">Name</label>
+                    <input type="text" id="name" name="name" required autofocus>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required minlength="8">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Register</button>
+            </form>
+            <div class="auth-footer">
+                Already have an account? <a href="/login">Login</a>
+            </div>
+        </div>
+    </div>
+    #endexport
+#endextend

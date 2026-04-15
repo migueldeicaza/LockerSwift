@@ -1,0 +1,60 @@
+#extend("layouts/base"):
+    #export("styles"):
+    <style>
+        .share-container {
+            display: flex; justify-content: center; align-items: flex-start;
+            min-height: 100vh; padding: 40px 24px;
+        }
+        .share-card { width: 100%; max-width: 600px; }
+        .share-card h2 { margin-bottom: 8px; font-size: 22px; }
+        .breadcrumbs { display: flex; gap: 6px; font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+        .breadcrumbs a { color: var(--text-muted); }
+        .item-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+        .item-row:last-child { border-bottom: none; }
+        .item-name { font-weight: 500; }
+        .item-meta { font-size: 12px; color: var(--text-muted); }
+    </style>
+    #endexport
+
+    #export("body"):
+    <div class="share-container">
+        <div class="share-card card">
+            <h2>#(folderName)</h2>
+
+            <div class="breadcrumbs">
+                <a href="/shared/#(token)">Root</a>
+                #for(bc in breadcrumbs):
+                <span>/</span>
+                <a href="/shared/#(token)/folder/#(bc.id)">#(bc.name)</a>
+                #endfor
+            </div>
+
+            <div style="border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;">
+                #for(sf in subfolders):
+                <div class="item-row">
+                    <div>
+                        <span style="color: var(--primary);">&#128193;</span>
+                        <a href="/shared/#(token)/folder/#(sf.id)" class="item-name">#(sf.name)</a>
+                    </div>
+                </div>
+                #endfor
+
+                #for(file in files):
+                <div class="item-row">
+                    <div>
+                        <span style="color: var(--text-muted);">&#128196;</span>
+                        <span class="item-name">#(file.name)</span>
+                        <span class="item-meta">#(file.size)</span>
+                    </div>
+                    <a href="/shared/#(token)/download/#(file.id)" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11px;">Download</a>
+                </div>
+                #endfor
+            </div>
+
+            <div style="margin-top: 24px; text-align: center; font-size: 12px; color: var(--text-muted);">
+                Powered by Locker
+            </div>
+        </div>
+    </div>
+    #endexport
+#endextend

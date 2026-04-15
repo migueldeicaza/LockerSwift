@@ -1,0 +1,194 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <div class="page-header">
+        <h2>Storage Stores</h2>
+        <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">
+            Manage multiple storage backends and replicate files between them.
+        </p>
+    </div>
+
+    #if(success):
+    <div class="alert alert-success" style="margin-bottom: 16px;">
+        #if(success == "created"):Store created.
+        #elseif(success == "updated"):Store updated.
+        #elseif(success == "deleted"):Store deleted.
+        #elseif(success == "primary_set"):Primary store updated.
+        #elseif(success == "test_passed"):Connection test passed!
+        #elseif(success == "sync_complete"):Sync completed.
+        #else:#(success)#endif
+    </div>
+    #endif
+
+    #if(error):
+    <div class="alert alert-error" style="margin-bottom: 16px;">#(error)</div>
+    #endif
+
+    <!-- Existing Stores -->
+    #if(count(stores) > 0):
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">Configured Stores</h3>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Provider</th>
+                    <th>Bucket</th>
+                    <th>Primary</th>
+                    <th>Syncable</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                #for(store in stores):
+                <tr>
+                    <td>#(store.name)</td>
+                    <td style="text-transform: uppercase; font-size: 12px;">#(store.provider)</td>
+                    <td>#(store.bucket)</td>
+                    <td>
+                        #if(store.isPrimary):
+                            <span style="color: var(--success); font-weight: 500;">✓ Primary</span>
+                        #else:
+                            <form method="post" action="/#(workspace.slug)/stores/#(store.id)/primary" style="display:inline;">
+                                <button type="submit" class="btn btn-sm btn-secondary">Set Primary</button>
+                            </form>
+                        #endif
+                    </td>
+                    <td>
+                        <form method="post" action="/#(workspace.slug)/stores/#(store.id)/syncable" style="display:inline;">
+                            <button type="submit" class="btn btn-sm #if(store.isSyncable):btn-primary#else:btn-secondary#endif">
+                                #if(store.isSyncable):Syncing#else:Not Syncing#endif
+                            </button>
+                        </form>
+                    </td>
+                    <td>#(store.status)</td>
+                    <td style="display: flex; gap: 4px;">
+                        <form method="post" action="/#(workspace.slug)/stores/#(store.id)/test" style="display:inline;">
+                            <button type="submit" class="btn btn-sm btn-secondary">Test</button>
+                        </form>
+                        #if(!store.isPrimary):
+                        <form method="post" action="/#(workspace.slug)/stores/#(store.id)/delete"
+                              onsubmit="return confirm('Delete this store?')" style="display:inline;">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                        #endif
+                    </td>
+                </tr>
+                #endfor
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Sync Controls -->
+    #if(count(stores) > 1):
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">Replicate Between Stores</h3>
+        <form method="post" action="/#(workspace.slug)/stores/sync" style="display: flex; gap: 12px; align-items: end;">
+            <div class="form-group" style="flex: 1;">
+                <label for="sourceStoreId">Source</label>
+                <select id="sourceStoreId" name="sourceStoreId" style="padding: 10px; width: 100%; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text);">
+                    #for(store in stores):
+                    <option value="#(store.id)">#(store.name) (#(store.provider))</option>
+                    #endfor
+                </select>
+            </div>
+            <span style="padding-bottom: 12px; color: var(--text-muted);">→</span>
+            <div class="form-group" style="flex: 1;">
+                <label for="targetStoreId">Target</label>
+                <select id="targetStoreId" name="targetStoreId" style="padding: 10px; width: 100%; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text);">
+                    #for(store in stores):
+                    <option value="#(store.id)">#(store.name) (#(store.provider))</option>
+                    #endfor
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-bottom: 4px;">Sync Now</button>
+        </form>
+    </div>
+    #endif
+
+    <!-- Replication History -->
+    #if(count(replicationRuns) > 0):
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">Replication History</h3>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Source → Target</th>
+                    <th>Status</th>
+                    <th>Progress</th>
+                    <th>Errors</th>
+                    <th>Started</th>
+                </tr>
+            </thead>
+            <tbody>
+                #for(run in replicationRuns):
+                <tr>
+                    <td>#(run.sourceName) → #(run.targetName)</td>
+                    <td>#(run.status)</td>
+                    <td>#(run.filesSynced) / #(run.filesTotal)</td>
+                    <td>#if(run.errors > 0):<span style="color: var(--danger);">#(run.errors)</span>#else:0#endif</td>
+                    <td>#if(run.startedAt):#(run.startedAt)#endif</td>
+                </tr>
+                #endfor
+            </tbody>
+        </table>
+    </div>
+    #endif
+
+    #endif
+
+    <!-- Add Store Form -->
+    <div class="card">
+        <h3 style="font-size: 16px; margin-bottom: 16px;">Add Storage Backend</h3>
+        <form method="post" action="/#(workspace.slug)/stores">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group">
+                    <label for="name">Store Name</label>
+                    <input type="text" id="name" name="name" required placeholder="e.g. Production S3">
+                </div>
+                <div class="form-group">
+                    <label for="provider">Provider</label>
+                    <select id="provider" name="provider" style="padding: 10px; width: 100%; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text);">
+                        <option value="s3">AWS S3</option>
+                        <option value="r2">Cloudflare R2</option>
+                        <option value="local">Local</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="bucket">Bucket Name</label>
+                    <input type="text" id="bucket" name="bucket" required placeholder="my-bucket">
+                </div>
+                <div class="form-group">
+                    <label for="region">Region</label>
+                    <input type="text" id="region" name="region" placeholder="us-east-1">
+                </div>
+                <div class="form-group">
+                    <label for="endpoint">Endpoint (optional)</label>
+                    <input type="text" id="endpoint" name="endpoint" placeholder="Custom S3 endpoint URL">
+                </div>
+                <div class="form-group">
+                    <label for="basePath">Base Path (optional)</label>
+                    <input type="text" id="basePath" name="basePath" placeholder="e.g. backups/">
+                </div>
+                <div class="form-group">
+                    <label for="accessKeyId">Access Key ID</label>
+                    <input type="text" id="accessKeyId" name="accessKeyId" required placeholder="AKIA...">
+                </div>
+                <div class="form-group">
+                    <label for="secretAccessKey">Secret Access Key</label>
+                    <input type="password" id="secretAccessKey" name="secretAccessKey" required>
+                </div>
+            </div>
+            <div style="margin-top: 12px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" name="isPrimary" value="true">
+                    <span>Set as primary store for new uploads</span>
+                </label>
+            </div>
+            <div style="margin-top: 16px;">
+                <button type="submit" class="btn btn-primary">Add Store</button>
+            </div>
+        </form>
+    </div>
+    #endexport
+#endextend

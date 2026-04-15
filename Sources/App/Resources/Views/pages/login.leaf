@@ -1,0 +1,44 @@
+#extend("layouts/base"):
+    #export("styles"):
+    <style>
+        .auth-container {
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh;
+        }
+        .auth-card { width: 100%; max-width: 400px; }
+        .auth-card h2 { text-align: center; margin-bottom: 24px; font-size: 24px; }
+        .auth-footer { text-align: center; margin-top: 16px; font-size: 14px; color: var(--text-muted); }
+    </style>
+    #endexport
+
+    #export("body"):
+    <div class="auth-container">
+        <div class="auth-card card">
+            <h2>Login to Locker</h2>
+            #if(error):
+            <div class="alert alert-error">Invalid email or password.</div>
+            #endif
+            <form method="post" action="/login">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required autofocus>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Login</button>
+            </form>
+            <div style="display: flex; align-items: center; gap: 12px; margin: 16px 0;">
+                <hr style="flex: 1; border: none; border-top: 1px solid var(--border);">
+                <span style="color: var(--text-muted); font-size: 13px;">or</span>
+                <hr style="flex: 1; border: none; border-top: 1px solid var(--border);">
+            </div>
+            <a href="/auth/google" class="btn btn-secondary" style="width: 100%; justify-content: center;">Continue with Google</a>
+            <div class="auth-footer">
+                Don't have an account? <a href="/register">Register</a>
+            </div>
+        </div>
+    </div>
+    #endexport
+#endextend

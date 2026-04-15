@@ -1,0 +1,55 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <div class="page-header">
+        <h2>Plugins</h2>
+    </div>
+
+    <!-- Install new plugin -->
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">Install Plugin</h3>
+        <form method="post" action="/#(workspace.slug)/plugins/install" style="display: flex; gap: 12px; align-items: end;">
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                <label for="slug">Available Plugins</label>
+                <select id="slug" name="slug" style="padding: 10px; width: 100%; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text);">
+                    #for(p in availablePlugins):
+                    <option value="#(p)">#(p)</option>
+                    #endfor
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Install</button>
+        </form>
+    </div>
+
+    <!-- Installed plugins -->
+    <div class="card" style="padding: 0;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Plugin</th>
+                    <th>Source</th>
+                    <th>Status</th>
+                    <th>Installed</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                #for(plugin in plugins):
+                <tr>
+                    <td style="font-weight: 500;">#(plugin.slug)</td>
+                    <td style="color: var(--text-muted);">#(plugin.source)</td>
+                    <td>#(plugin.status)</td>
+                    <td style="color: var(--text-muted); font-size: 13px;">#(plugin.createdAt)</td>
+                    <td>
+                        <div style="display: flex; gap: 4px;">
+                            <form method="post" action="/#(workspace.slug)/plugins/#(plugin.id)/uninstall" onsubmit="return confirm('Uninstall this plugin?')" style="display:inline;">
+                                <button type="submit" class="btn btn-danger btn-sm" style="padding: 4px 8px; font-size: 11px;">Uninstall</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                #endfor
+            </tbody>
+        </table>
+    </div>
+    #endexport
+#endextend

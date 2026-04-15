@@ -1,0 +1,42 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <div class="page-header">
+        <h2>Workspaces</h2>
+    </div>
+
+    <!-- Create workspace form -->
+    <div class="card" style="margin-bottom: 24px;">
+        <form method="post" action="/workspaces" style="display: flex; gap: 12px; align-items: end;">
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                <label for="name">New Workspace</label>
+                <input type="text" id="name" name="name" placeholder="Workspace name" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Create</button>
+        </form>
+    </div>
+
+    <!-- Workspace list -->
+    <div class="card" style="padding: 0;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Role</th>
+                    <th>Storage</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                #for(ws in workspaces):
+                <tr>
+                    <td><a href="/#(ws.slug)">#(ws.name)</a></td>
+                    <td style="text-transform: capitalize;">#(ws.role)</td>
+                    <td style="color: var(--text-muted);">#(ws.storageUsed) / #(ws.storageLimit)</td>
+                    <td><a href="/#(ws.slug)" class="btn btn-secondary btn-sm">Open</a></td>
+                </tr>
+                #endfor
+            </tbody>
+        </table>
+    </div>
+    #endexport
+#endextend

@@ -1,0 +1,59 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <div class="page-header">
+        <h2>Tags</h2>
+    </div>
+
+    <!-- Create tag -->
+    <div class="card" style="margin-bottom: 24px;">
+        <form method="post" action="/#(workspace.slug)/tags" style="display: flex; gap: 12px; align-items: end;">
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                <label for="name">Tag name</label>
+                <input type="text" id="name" name="name" placeholder="e.g. Important" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="color">Color</label>
+                <input type="color" id="color" name="color" value="#3b82f6" style="height: 42px; width: 60px; padding: 2px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer;">
+            </div>
+            <button type="submit" class="btn btn-primary">Create Tag</button>
+        </form>
+    </div>
+
+    <!-- Tags list -->
+    <div class="card" style="padding: 0;">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 40px;"></th>
+                    <th>Name</th>
+                    <th>Slug</th>
+                    <th>Files</th>
+                    <th style="width: 260px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                #for(tag in tags):
+                <tr>
+                    <td><div style="width: 16px; height: 16px; border-radius: 50%; background: #(tag.color);"></div></td>
+                    <td style="font-weight: 500;">#(tag.name)</td>
+                    <td style="color: var(--text-muted); font-size: 13px;">#(tag.slug)</td>
+                    <td style="color: var(--text-muted);">#(tag.fileCount)</td>
+                    <td>
+                        <div style="display: flex; gap: 4px;">
+                            <form method="post" action="/#(workspace.slug)/tags/#(tag.id)/update" style="display: flex; gap: 4px;">
+                                <input type="text" name="name" value="#(tag.name)" style="padding: 4px 8px; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-size: 12px; width: 100px;">
+                                <input type="color" name="color" value="#(tag.color)" style="height: 28px; width: 36px; padding: 1px; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 4px; cursor: pointer;">
+                                <button type="submit" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11px;">Save</button>
+                            </form>
+                            <form method="post" action="/#(workspace.slug)/tags/#(tag.id)/delete" onsubmit="return confirm('Delete tag? This will remove it from all files.')">
+                                <button type="submit" class="btn btn-danger btn-sm" style="padding: 4px 8px; font-size: 11px;">Del</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                #endfor
+            </tbody>
+        </table>
+    </div>
+    #endexport
+#endextend

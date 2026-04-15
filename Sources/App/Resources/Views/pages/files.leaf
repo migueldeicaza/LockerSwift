@@ -1,0 +1,333 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <div x-data="fileExplorer()" @keydown.window="handleKeydown($event)"
+         @dragover.prevent="desktopDragOver($event)" @dragleave="desktopDragLeave($event)"
+         @drop.prevent="desktopDrop($event)" style="position: relative;">
+
+    <!-- Desktop Drop Overlay -->
+    <div x-show="showDropOverlay" x-transition
+         style="position: fixed; inset: 0; z-index: 50; background: rgba(59,130,246,0.15); border: 3px dashed var(--primary); display: flex; align-items: center; justify-content: center; margin-left: 240px;">
+        <div style="text-align: center; color: var(--primary); font-size: 20px; font-weight: 600;">
+            Drop files to upload
+        </div>
+    </div>
+
+    <!-- Command Palette (Cmd+K) -->
+    <div x-show="showPalette" x-transition @click.self="showPalette = false"
+         style="position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.6); display: flex; align-items: start; justify-content: center; padding-top: 20vh;">
+        <div style="width: 500px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.5);"
+             @click.stop>
+            <input type="text" x-model="paletteQuery" @input.debounce.200ms="searchFiles()"
+                   x-ref="paletteInput" placeholder="Search files..."
+                   style="width: 100%; padding: 16px 20px; background: transparent; border: none; border-bottom: 1px solid var(--border); color: var(--text); font-size: 16px; outline: none;">
+            <div id="palette-results" style="max-height: 300px; overflow-y: auto; padding: 8px;">
+                <template x-for="r in paletteResults" :key="r.id">
+                    <a :href="'/#(workspace.slug)/files/' + r.id + '/preview'" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; color: var(--text); text-decoration: none;"
+                       @mouseenter="$el.style.background='var(--bg-tertiary)'" @mouseleave="$el.style.background=''">
+                        <span style="font-size: 13px;" x-text="r.category === 'image' ? '🖼' : r.category === 'document' ? '📄' : r.category === 'video' ? '🎬' : r.category === 'audio' ? '🎵' : '📁'"></span>
+                        <div>
+                            <div style="font-size: 14px;" x-text="r.name"></div>
+                            <div style="font-size: 12px; color: var(--text-muted);" x-text="r.size"></div>
+                        </div>
+                    </a>
+                </template>
+                <div x-show="paletteQuery && paletteResults.length === 0" style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 14px;">No results</div>
+                <div x-show="!paletteQuery" style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px;">Type to search files...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- File Preview Panel -->
+    <div x-show="previewFile" x-transition
+         style="position: fixed; top: 0; right: 0; bottom: 0; width: 50vw; z-index: 40; background: var(--bg-secondary); border-left: 1px solid var(--border); box-shadow: -4px 0 20px rgba(0,0,0,0.3); display: flex; flex-direction: column;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border);">
+            <span style="font-weight: 500; font-size: 14px;" x-text="previewFile?.name"></span>
+            <button @click="previewFile = null" class="btn btn-secondary btn-sm">✕ Close</button>
+        </div>
+        <div style="flex: 1; overflow: auto; padding: 20px;">
+            <div id="preview-content" hx-swap="innerHTML">
+                <!-- Loaded via HTMX -->
+            </div>
+        </div>
+    </div>
+
+    <div class="page-header">
+        <div>
+            <h2>Files</h2>
+            <div style="display: flex; gap: 6px; align-items: center; margin-top: 4px; font-size: 13px; color: var(--text-muted);">
+                <a href="/#(workspace.slug)/files" style="color: var(--text-muted);">Root</a>
+                #for(bc in breadcrumbs):
+                <span>/</span>
+                <a href="/#(workspace.slug)/files?folderId=#(bc.id)" style="color: var(--text-muted);">#(bc.name)</a>
+                #endfor
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+            <!-- Search + Tag filter -->
+            <form method="get" action="/#(workspace.slug)/files" style="display: flex; gap: 8px;">
+                <input type="text" name="search" placeholder="Search files..." value="#(search)" style="padding: 8px 12px; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 13px; width: 180px;">
+                <select name="tag" style="padding: 8px; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 13px;">
+                    <option value="">All tags</option>
+                    #for(t in allTags):
+                    <option value="#(t.slug)">#(t.name)</option>
+                    #endfor
+                </select>
+                <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+            </form>
+            <!-- View toggle -->
+            <div style="display: flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;">
+                <button @click="viewMode = 'list'" class="btn btn-sm"
+                        :style="viewMode === 'list' ? 'background:var(--primary);color:white' : 'background:var(--bg-tertiary);color:var(--text-muted)'"
+                        style="border-radius: 0; border: none; padding: 6px 10px;">☰</button>
+                <button @click="viewMode = 'grid'" class="btn btn-sm"
+                        :style="viewMode === 'grid' ? 'background:var(--primary);color:white' : 'background:var(--bg-tertiary);color:var(--text-muted)'"
+                        style="border-radius: 0; border: none; padding: 6px 10px;">⊞</button>
+            </div>
+            <!-- Cmd+K hint -->
+            <button @click="openPalette()" class="btn btn-secondary btn-sm" style="font-size: 12px; gap: 4px;">
+                <span>⌘K</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Actions bar -->
+    <div style="display: flex; gap: 8px; margin-bottom: 16px; align-items: center;">
+        <button @click="showUploadZone = !showUploadZone" class="btn btn-primary btn-sm">
+            <span x-text="showUploadZone ? '✕ Close Upload' : '+ Upload Files'"></span>
+        </button>
+        <form method="post" action="/#(workspace.slug)/folders"
+              style="display: flex; gap: 8px; align-items: center; margin-left: auto;">
+            #if(folderId):
+            <input type="hidden" name="parentId" value="#(folderId)">
+            #endif
+            <input type="text" name="name" placeholder="New folder name" required
+                   style="padding: 8px 12px; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 13px; width: 180px;">
+            <button type="submit" class="btn btn-secondary btn-sm">New Folder</button>
+        </form>
+    </div>
+
+    <!-- Multi-file upload zone (Lit component) -->
+    <div x-show="showUploadZone" x-transition style="margin-bottom: 16px;">
+        <locker-upload-zone action="/#(workspace.slug)/upload" folder-id="#if(folderId):#(folderId)#endif"></locker-upload-zone>
+    </div>
+    </div>
+
+    <!-- LIST VIEW -->
+    <div x-show="viewMode === 'list'" class="card" style="padding: 0;">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 40px;"></th>
+                    <th>Name</th>
+                    <th style="width: 100px;">Size</th>
+                    <th style="width: 180px;">Created</th>
+                    <th style="width: 160px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                #for(folder in folders):
+                <tr draggable="true" @dragstart="dragStart($event, 'folder', '#(folder.id)')"
+                    @dragover.prevent="$el.style.background='rgba(59,130,246,0.1)'"
+                    @dragleave="$el.style.background=''"
+                    @drop.prevent="dropOnFolder($event, '#(folder.id)'); $el.style.background=''">
+                    <td style="color: var(--primary);">&#128193;</td>
+                    <td>
+                        <a href="/#(workspace.slug)/files?folderId=#(folder.id)" style="font-weight: 500;">#(folder.name)</a>
+                    </td>
+                    <td style="color: var(--text-muted);">&mdash;</td>
+                    <td style="color: var(--text-muted); font-size: 13px;">#(folder.createdAt)</td>
+                    <td>
+                        <div style="display: flex; gap: 4px;">
+                            <form method="post" action="/#(workspace.slug)/folders/#(folder.id)/rename" style="display: flex; gap: 4px;">
+                                <input type="text" name="name" value="#(folder.name)" style="padding: 4px 8px; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-size: 12px; width: 80px;">
+                                <button type="submit" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11px;">Rename</button>
+                            </form>
+                            <form method="post" action="/#(workspace.slug)/folders/#(folder.id)/delete" onsubmit="return confirm('Delete folder?')">
+                                <button type="submit" class="btn btn-danger btn-sm" style="padding: 4px 8px; font-size: 11px;">Del</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                #endfor
+
+                #for(file in files):
+                <tr draggable="true" @dragstart="dragStart($event, 'file', '#(file.id)')"
+                    style="cursor: pointer;" @click="openPreview('#(file.id)', '#(file.name)', '#(file.mimeType)')">
+                    <td style="color: var(--text-muted);">
+                        #if(file.category == "image"):🖼
+                        #elseif(file.category == "document"):📄
+                        #elseif(file.category == "video"):🎬
+                        #elseif(file.category == "audio"):🎵
+                        #elseif(file.category == "archive"):📦
+                        #else:📁#endif
+                    </td>
+                    <td>#(file.name)</td>
+                    <td style="color: var(--text-muted); font-size: 13px;">#(file.size)</td>
+                    <td style="color: var(--text-muted); font-size: 13px;">#(file.createdAt)</td>
+                    <td @click.stop>
+                        <div style="display: flex; gap: 4px;">
+                            <a href="/#(workspace.slug)/files/#(file.id)/download" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11px;">Download</a>
+                            <form method="post" action="/#(workspace.slug)/files/#(file.id)/delete" onsubmit="return confirm('Delete file?')">
+                                <button type="submit" class="btn btn-danger btn-sm" style="padding: 4px 8px; font-size: 11px;">Del</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                #endfor
+
+                #if(count(files) == 0 && count(folders) == 0):
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 48px; color: var(--text-muted);">
+                        Drop files here or click Upload to get started.
+                    </td>
+                </tr>
+                #endif
+            </tbody>
+        </table>
+    </div>
+
+    <!-- GRID VIEW -->
+    <div x-show="viewMode === 'grid'" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px;">
+        #for(folder in folders):
+        <div class="card" style="padding: 16px; cursor: pointer; text-align: center;"
+             @dragover.prevent="$el.style.borderColor='var(--primary)'"
+             @dragleave="$el.style.borderColor=''"
+             @drop.prevent="dropOnFolder($event, '#(folder.id)'); $el.style.borderColor=''"
+             onclick="location.href='/#(workspace.slug)/files?folderId=#(folder.id)'">
+            <div style="font-size: 36px; margin-bottom: 8px;">📁</div>
+            <div style="font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">#(folder.name)</div>
+        </div>
+        #endfor
+
+        #for(file in files):
+        <div class="card" style="padding: 16px; cursor: pointer; text-align: center;"
+             draggable="true" @dragstart="dragStart($event, 'file', '#(file.id)')"
+             @click="openPreview('#(file.id)', '#(file.name)', '#(file.mimeType)')">
+            <div style="font-size: 36px; margin-bottom: 8px;">
+                #if(file.category == "image"):🖼
+                #elseif(file.category == "document"):📄
+                #elseif(file.category == "video"):🎬
+                #elseif(file.category == "audio"):🎵
+                #elseif(file.category == "archive"):📦
+                #else:📁#endif
+            </div>
+            <div style="font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">#(file.name)</div>
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">#(file.size)</div>
+        </div>
+        #endfor
+    </div>
+
+    </div><!-- end x-data -->
+
+    <script>
+    function fileExplorer() {
+        return {
+            viewMode: localStorage.getItem('locker-view') || 'list',
+            showPalette: false,
+            showUploadZone: false,
+            paletteQuery: '',
+            paletteResults: [],
+            previewFile: null,
+            showDropOverlay: false,
+            uploading: false,
+            uploadProgress: 0,
+
+            init() {
+                this.$watch('viewMode', v => localStorage.setItem('locker-view', v));
+            },
+
+            // Command palette
+            handleKeydown(e) {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+                    e.preventDefault();
+                    this.openPalette();
+                }
+                if (e.key === 'Escape') {
+                    this.showPalette = false;
+                    this.previewFile = null;
+                }
+            },
+            openPalette() {
+                this.showPalette = true;
+                this.paletteQuery = '';
+                this.paletteResults = [];
+                this.$nextTick(() => this.$refs.paletteInput?.focus());
+            },
+            async searchFiles() {
+                if (!this.paletteQuery.trim()) { this.paletteResults = []; return; }
+                try {
+                    const resp = await fetch('/#(workspace.slug)/files/search?q=' + encodeURIComponent(this.paletteQuery));
+                    this.paletteResults = await resp.json();
+                } catch { this.paletteResults = []; }
+            },
+
+            // Drag and drop files between folders
+            dragStart(e, type, id) {
+                e.dataTransfer.setData('text/plain', JSON.stringify({ type, id }));
+                e.dataTransfer.effectAllowed = 'move';
+            },
+            async dropOnFolder(e, folderId) {
+                const raw = e.dataTransfer.getData('text/plain');
+                if (!raw) return;
+                try {
+                    const { type, id } = JSON.parse(raw);
+                    const action = type === 'file' ? 'files' : 'folders';
+                    const form = new FormData();
+                    form.append('targetFolderId', folderId);
+                    await fetch('/#(workspace.slug)/' + action + '/' + id + '/move', { method: 'POST', body: form });
+                    location.reload();
+                } catch {}
+            },
+
+            // Desktop file drop
+            desktopDragOver(e) {
+                if (e.dataTransfer.types.includes('Files')) {
+                    this.showDropOverlay = true;
+                }
+            },
+            desktopDragLeave(e) {
+                if (e.relatedTarget === null || !e.currentTarget.contains(e.relatedTarget)) {
+                    this.showDropOverlay = false;
+                }
+            },
+            async desktopDrop(e) {
+                this.showDropOverlay = false;
+                const files = e.dataTransfer.files;
+                if (!files.length) return;
+                for (const file of files) {
+                    await this.uploadFile(file);
+                }
+                location.reload();
+            },
+            async uploadFile(file) {
+                this.uploading = true;
+                this.uploadProgress = 0;
+                const form = new FormData();
+                form.append('file', file);
+                const folderId = '#if(folderId):#(folderId)#endif';
+                if (folderId) form.append('folderId', folderId);
+
+                return new Promise((resolve) => {
+                    const xhr = new XMLHttpRequest();
+                    xhr.upload.onprogress = (e) => {
+                        if (e.lengthComputable) this.uploadProgress = Math.round(e.loaded / e.total * 100);
+                    };
+                    xhr.onload = () => { this.uploading = false; resolve(); };
+                    xhr.onerror = () => { this.uploading = false; resolve(); };
+                    xhr.open('POST', '/#(workspace.slug)/upload');
+                    xhr.send(form);
+                });
+            },
+
+            // File preview panel
+            openPreview(id, name, mimeType) {
+                this.previewFile = { id, name, mimeType };
+                const el = document.getElementById('preview-content');
+                el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)">Loading...</div>';
+                htmx.ajax('GET', '/#(workspace.slug)/files/' + id + '/preview', { target: '#preview-content', swap: 'innerHTML' });
+            },
+        };
+    }
+    </script>
+    #endexport
+#endextend

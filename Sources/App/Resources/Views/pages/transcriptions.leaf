@@ -1,0 +1,47 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <div class="page-header">
+        <h2>Transcriptions</h2>
+    </div>
+
+    <!-- Trigger transcription -->
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">Transcribe a File</h3>
+        <form method="post" action="/#(workspace.slug)/transcriptions/trigger" style="display: flex; gap: 12px; align-items: end;">
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                <label for="fileId">File ID</label>
+                <input type="text" id="fileId" name="fileId" placeholder="UUID of the file to transcribe" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Transcribe</button>
+        </form>
+    </div>
+
+    <!-- Transcription list -->
+    <div class="card" style="padding: 0;">
+        <table>
+            <thead>
+                <tr>
+                    <th>File</th>
+                    <th>Plugin</th>
+                    <th>Status</th>
+                    <th>Preview</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                #for(t in transcriptions):
+                <tr>
+                    <td style="font-weight: 500;">#(t.fileName)</td>
+                    <td style="color: var(--text-muted);">#(t.pluginSlug)</td>
+                    <td>#(t.status)</td>
+                    <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text-muted);">
+                        #(t.contentPreview)
+                    </td>
+                    <td style="color: var(--text-muted); font-size: 13px;">#(t.createdAt)</td>
+                </tr>
+                #endfor
+            </tbody>
+        </table>
+    </div>
+    #endexport
+#endextend

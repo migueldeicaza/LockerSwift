@@ -1,0 +1,98 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <div class="page-header">
+        <h2>Members</h2>
+    </div>
+
+    <!-- Invite form (admin only) -->
+    #if(isAdmin):
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">Invite Member</h3>
+        <form method="post" action="/#(workspace.slug)/members/invite" style="display: flex; gap: 12px; align-items: end;">
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                <label for="email">Email address</label>
+                <input type="email" id="email" name="email" placeholder="user@example.com" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="role">Role</label>
+                <select id="role" name="role" style="padding: 10px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text);">
+                    <option value="member">Member</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Send Invite</button>
+        </form>
+    </div>
+    #endif
+
+    <!-- Members list -->
+    <div class="card" style="padding: 0; margin-bottom: 24px;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    #if(isAdmin):<th style="width: 200px;">Actions</th>#endif
+                </tr>
+            </thead>
+            <tbody>
+                #for(member in members):
+                <tr>
+                    <td>#(member.name)</td>
+                    <td>#(member.email)</td>
+                    <td style="text-transform: capitalize;">#(member.role)</td>
+                    <td>
+                        <form method="post" action="/#(workspace.slug)/members/#(member.id)/role" style="display: inline-flex; gap: 4px;">
+                            <select name="role" style="padding: 4px 8px; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-size: 12px;">
+                                <option value="member">Member</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                            <button type="submit" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11px;">Update</button>
+                        </form>
+                    </td>
+                </tr>
+                #endfor
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pending invites -->
+    <h3 style="font-size: 18px; margin-bottom: 12px;">Pending Invitations</h3>
+    <div class="card" style="padding: 0;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Expires</th>
+                    #if(isAdmin):<th style="width: 100px;">Actions</th>#endif
+                </tr>
+            </thead>
+            <tbody>
+                #for(invite in invites):
+                <tr>
+                    <td>#(invite.email)</td>
+                    <td style="text-transform: capitalize;">#(invite.role)</td>
+                    <td style="color: var(--text-muted); font-size: 13px;">#(invite.expiresAt)</td>
+                    <td>
+                        <form method="post" action="/#(workspace.slug)/members/invites/#(invite.id)/revoke">
+                            <button type="submit" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11px;">Revoke</button>
+                        </form>
+                    </td>
+                </tr>
+                #endfor
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Leave workspace -->
+    #if(workspace.role != "owner"):
+    <div style="margin-top: 24px;">
+        <form method="post" action="/#(workspace.slug)/members/leave" onsubmit="return confirm('Leave this workspace?')">
+            <button type="submit" class="btn btn-danger">Leave Workspace</button>
+        </form>
+    </div>
+    #endif
+    #endexport
+#endextend

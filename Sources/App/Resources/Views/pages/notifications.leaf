@@ -1,0 +1,49 @@
+#extend("layouts/base"):
+    #export("styles"):
+    <style>
+        .notif-container { max-width: 700px; margin: 40px auto; padding: 0 24px; }
+        .notif-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .notif-header h2 { font-size: 24px; font-weight: 600; }
+        .notif-item { display: flex; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); }
+        .notif-item.unread { background: var(--bg-tertiary); }
+        .notif-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+        .notif-dot.unread { background: var(--primary); }
+        .notif-dot.read { background: transparent; }
+        .notif-body { flex: 1; }
+        .notif-title { font-weight: 500; font-size: 14px; }
+        .notif-text { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+        .notif-time { color: var(--text-muted); font-size: 12px; margin-top: 4px; }
+    </style>
+    #endexport
+
+    #export("body"):
+    <div class="notif-container">
+        <div class="notif-header">
+            <h2>Notifications</h2>
+            <form method="post" action="/notifications/read-all" style="display:inline;">
+                <button type="submit" class="btn btn-secondary btn-sm">Mark all read</button>
+            </form>
+        </div>
+
+        <div class="card" style="padding: 0;">
+            #for(n in notifications):
+            <div class="notif-item">
+                <div class="notif-dot"></div>
+                <div class="notif-body">
+                    <div class="notif-title">#(n.title)</div>
+                    <div class="notif-text">#(n.body)</div>
+                    <div class="notif-time">#(n.createdAt)</div>
+                </div>
+                <form method="post" action="/notifications/#(n.id)/read" style="display:inline;">
+                    <button type="submit" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11px;">Read</button>
+                </form>
+            </div>
+            #endfor
+        </div>
+
+        <div style="margin-top: 16px; text-align: center;">
+            <a href="/workspaces" style="font-size: 13px; color: var(--text-muted);">Back to Workspaces</a>
+        </div>
+    </div>
+    #endexport
+#endextend

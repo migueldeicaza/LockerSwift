@@ -1,0 +1,20 @@
+{
+  "name": "locker-components",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --minify --format=esm --outfile=../Sources/App/Resources/Public/locker-components.js --external:nothing",
+    "watch": "esbuild src/index.ts --bundle --format=esm --outfile=../Sources/App/Resources/Public/locker-components.js --watch"
+  },
+  "dependencies": {
+    "d3-force": "^3.0.0",
+    "docx-preview": "^0.3.7",
+    "lit": "^3.2.0",
+    "marked": "^15.0.0",
+    "pdfjs-dist": "^4.9.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,0 +1,99 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <div class="page-header">
+        <h2>Account Settings</h2>
+    </div>
+
+    #if(success):
+    <div class="alert alert-success" style="margin-bottom: 16px;">
+        #if(success == "updated"):Profile updated.
+        #else:#(success)#endif
+    </div>
+    #endif
+
+    #if(error):
+    <div class="alert alert-error" style="margin-bottom: 16px;">#(error)</div>
+    #endif
+
+    <!-- Profile -->
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 16px;">Profile</h3>
+        <form method="post" action="/settings/account">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group">
+                    <label for="name">Name</label>
+                    <input type="text" id="name" name="name" value="#(profile.name)" placeholder="Your name">
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" value="#(profile.email)" required>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top: 8px;">Save Changes</button>
+        </form>
+    </div>
+
+    <!-- Password -->
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 16px;">Change Password</h3>
+        <form method="post" action="/settings/account/password">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group">
+                    <label for="currentPassword">Current Password</label>
+                    <input type="password" id="currentPassword" name="currentPassword" required>
+                </div>
+                <div class="form-group">
+                    <label for="newPassword">New Password</label>
+                    <input type="password" id="newPassword" name="newPassword" required minlength="8">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-secondary" style="margin-top: 8px;">Update Password</button>
+        </form>
+    </div>
+
+    <!-- Storage -->
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">Storage Usage</h3>
+        <div style="display: grid; grid-template-columns: 120px 1fr; gap: 8px; font-size: 14px;">
+            <span style="color: var(--text-muted);">Used:</span>
+            <span>#(profile.storageUsed)</span>
+            <span style="color: var(--text-muted);">Limit:</span>
+            <span>#(profile.storageLimit)</span>
+        </div>
+    </div>
+
+    <!-- Notification Preferences -->
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 16px;">Notification Preferences</h3>
+        <form method="post" action="/settings/notifications">
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                    <input type="checkbox" name="emailOnInvite" value="true" #if(notifPrefs.emailOnInvite):checked#endif>
+                    <span>Email me when I receive a workspace invitation</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                    <input type="checkbox" name="emailOnShare" value="true" #if(notifPrefs.emailOnShare):checked#endif>
+                    <span>Email me when someone shares a file with me</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                    <input type="checkbox" name="emailOnUpload" value="true" #if(notifPrefs.emailOnUpload):checked#endif>
+                    <span>Email me when files are uploaded via my upload links</span>
+                </label>
+            </div>
+            <button type="submit" class="btn btn-secondary" style="margin-top: 16px;">Save Preferences</button>
+        </form>
+    </div>
+
+    <!-- Danger Zone -->
+    <div class="card" style="border-color: rgba(239,68,68,0.3);">
+        <h3 style="font-size: 16px; margin-bottom: 8px; color: var(--danger);">Danger Zone</h3>
+        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 16px;">
+            Deleting your account will remove all your data, files, and workspace memberships. This cannot be undone.
+        </p>
+        <form method="post" action="/settings/account/delete"
+              onsubmit="return confirm('Are you sure? This will permanently delete your account and all associated data.')">
+            <button type="submit" class="btn btn-danger">Delete Account</button>
+        </form>
+    </div>
+    #endexport
+#endextend

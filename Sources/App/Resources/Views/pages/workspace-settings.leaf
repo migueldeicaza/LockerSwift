@@ -1,0 +1,21 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <div class="page-header">
+        <h2>Settings</h2>
+    </div>
+
+    <div class="card">
+        <form method="post" action="/#(workspace.slug)/settings">
+            <div class="form-group">
+                <label for="name">Workspace Name</label>
+                <input type="text" id="name" name="name" value="#(workspace.name)" required>
+            </div>
+            <div class="form-group">
+                <label for="slug">URL Slug</label>
+                <input type="text" id="slug" name="slug" value="#(workspace.slug)" pattern="[a-z0-9-]+" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+        </form>
+    </div>
+    #endexport
+#endextend

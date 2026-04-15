@@ -1,0 +1,49 @@
+#extend("layouts/base"):
+    #export("styles"):
+    <style>
+        .invite-container {
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 24px;
+        }
+        .invite-card { width: 100%; max-width: 450px; }
+        .invite-card h2 { margin-bottom: 16px; font-size: 22px; }
+    </style>
+    #endexport
+
+    #export("body"):
+    <div class="invite-container">
+        <div class="invite-card card">
+            #if(error):
+            <h2>Invitation</h2>
+            <div class="alert alert-error">#(error)</div>
+            <a href="/workspaces" class="btn btn-secondary" style="margin-top: 12px;">Go to Workspaces</a>
+
+            #elseif(workspaceName):
+            <h2>Join #(workspaceName)</h2>
+            #if(inviterName):
+            <p style="color: var(--text-muted); margin-bottom: 16px;">#(inviterName) invited you to join as <strong style="text-transform: capitalize;">#(role)</strong>.</p>
+            #endif
+
+            #if(expired):
+            <div class="alert alert-error">This invitation has expired.</div>
+            #else:
+            <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 14px;">
+                You are signed in as <strong>#(user.email)</strong>.
+            </p>
+            <form method="post" action="/invite/#(token)/accept">
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Accept Invitation</button>
+            </form>
+            #endif
+
+            #else:
+            <h2>Invitation</h2>
+            <p style="color: var(--text-muted);">Invalid invitation link.</p>
+            #endif
+
+            <div style="margin-top: 24px; text-align: center;">
+                <a href="/workspaces" style="font-size: 13px; color: var(--text-muted);">Back to Workspaces</a>
+            </div>
+        </div>
+    </div>
+    #endexport
+#endextend

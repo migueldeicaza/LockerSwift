@@ -1,0 +1,167 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <style>
+        .terminal-wrapper {
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-family: 'SF Mono', 'Menlo', 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+            height: 70vh;
+            display: flex;
+            flex-direction: column;
+            color: #e5e5e5;
+        }
+        .terminal-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+        .terminal-output { white-space: pre-wrap; word-break: break-all; }
+        .terminal-output .stdout { color: #e5e5e5; }
+        .terminal-output .stderr { color: #ef4444; }
+        .terminal-output .prompt { color: #22c55e; }
+        .terminal-output .cmd { color: #60a5fa; }
+        .terminal-output .info { color: #737373; font-style: italic; }
+        .terminal-input {
+            display: flex;
+            align-items: center;
+            padding: 8px 16px;
+            border-top: 1px solid #222;
+            flex-shrink: 0;
+        }
+        .terminal-input .prompt-label {
+            color: #22c55e;
+            margin-right: 8px;
+            white-space: nowrap;
+        }
+        .terminal-input input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #e5e5e5;
+            font-family: inherit;
+            font-size: inherit;
+            outline: none;
+        }
+    </style>
+
+    <div class="page-header">
+        <h2>Terminal</h2>
+        <div style="font-size: 13px; color: var(--text-muted);">Read-only shell over workspace files</div>
+    </div>
+
+    <div class="terminal-wrapper" id="terminal">
+        <div class="terminal-scroll" id="scroll">
+            <div class="terminal-output" id="output">
+                <div class="info">Initializing shell session...</div>
+            </div>
+        </div>
+        <div class="terminal-input" id="input-line" style="display: none;">
+            <span class="prompt-label" id="prompt">/ $</span>
+            <input type="text" id="cmd-input" autocomplete="off" autofocus>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            var output = document.getElementById('output');
+            var inputLine = document.getElementById('input-line');
+            var cmdInput = document.getElementById('cmd-input');
+            var promptLabel = document.getElementById('prompt');
+            var scroll = document.getElementById('scroll');
+            var sessionId = null;
+            var cwd = '/';
+            var history = [];
+            var historyIndex = -1;
+
+            function appendOutput(html) {
+                output.insertAdjacentHTML('beforeend', html);
+                scroll.scrollTop = scroll.scrollHeight;
+            }
+
+            function updatePrompt() {
+                promptLabel.textContent = cwd + ' $';
+            }
+
+            fetch('/#(workspace.slug)/terminal/create', { method: 'POST', headers: {'Content-Type': 'application/json'} })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    sessionId = data.sessionId;
+                    cwd = data.cwd || '/';
+                    output.innerHTML = '<div class="info">Session started. Type commands to explore your files.</div>\n';
+                    inputLine.style.display = 'flex';
+                    updatePrompt();
+                    cmdInput.focus();
+                })
+                .catch(function(err) {
+                    output.innerHTML = '<div class="stderr">Failed to create session: ' + err.message + '</div>';
+                });
+
+            scroll.addEventListener('click', function() { cmdInput.focus(); });
+
+            cmdInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && sessionId) {
+                    var command = cmdInput.value.trim();
+                    if (!command) return;
+
+                    history.push(command);
+                    historyIndex = history.length;
+
+                    appendOutput('<div><span class="prompt">' + cwd + ' $ </span><span class="cmd">' + escapeHtml(command) + '</span></div>');
+                    cmdInput.value = '';
+                    cmdInput.disabled = true;
+
+                    if (command === 'clear') {
+                        output.innerHTML = '';
+                        cmdInput.disabled = false;
+                        cmdInput.focus();
+                        return;
+                    }
+
+                    fetch('/#(workspace.slug)/terminal/exec', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ sessionId: sessionId, command: command })
+                    })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        if (data.stdout) appendOutput('<div class="stdout">' + escapeHtml(data.stdout) + '</div>');
+                        if (data.stderr) appendOutput('<div class="stderr">' + escapeHtml(data.stderr) + '</div>');
+                        if (data.cwd) cwd = data.cwd;
+                        updatePrompt();
+                        cmdInput.disabled = false;
+                        cmdInput.focus();
+                    })
+                    .catch(function(err) {
+                        appendOutput('<div class="stderr">Error: ' + err.message + '</div>');
+                        cmdInput.disabled = false;
+                        cmdInput.focus();
+                    });
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (historyIndex > 0) {
+                        historyIndex--;
+                        cmdInput.value = history[historyIndex];
+                    }
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (historyIndex < history.length - 1) {
+                        historyIndex++;
+                        cmdInput.value = history[historyIndex];
+                    } else {
+                        historyIndex = history.length;
+                        cmdInput.value = '';
+                    }
+                }
+            });
+
+            function escapeHtml(text) {
+                var div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        })();
+    </script>
+    #endexport
+#endextend

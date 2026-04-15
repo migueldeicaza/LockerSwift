@@ -1,0 +1,63 @@
+#extend("layouts/dashboard"):
+    #export("content"):
+    <div class="page-header">
+        <h2>Upload Links</h2>
+    </div>
+
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">Create Upload Link</h3>
+        <form method="post" action="/#(workspace.slug)/upload-links" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: end;">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="name">Name</label>
+                <input type="text" id="name" name="name" placeholder="e.g. Client uploads" required style="width: 200px;">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="maxFiles">Max files</label>
+                <input type="number" id="maxFiles" name="maxFiles" placeholder="10" style="width: 100px;">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" style="width: 150px;">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="expiresInDays">Expires in days</label>
+                <input type="number" id="expiresInDays" name="expiresInDays" placeholder="7" style="width: 100px;">
+            </div>
+            <button type="submit" class="btn btn-primary">Create</button>
+        </form>
+    </div>
+
+    <div class="card" style="padding: 0;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Folder</th>
+                    <th>Uploads</th>
+                    <th>Password</th>
+                    <th>Status</th>
+                    <th>Link</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                #for(link in links):
+                <tr>
+                    <td>#(link.name)</td>
+                    <td style="color: var(--text-muted);">#(link.folderName)</td>
+                    <td>#(link.filesUploaded)</td>
+                    <td>#(link.hasPassword)</td>
+                    <td>#(link.isActive)</td>
+                    <td><code style="font-size: 12px;">/upload/#(link.token)</code></td>
+                    <td>
+                        <form method="post" action="/#(workspace.slug)/upload-links/#(link.id)/delete" onsubmit="return confirm('Delete?')" style="display:inline;">
+                            <button type="submit" class="btn btn-danger btn-sm" style="padding: 4px 8px; font-size: 11px;">Del</button>
+                        </form>
+                    </td>
+                </tr>
+                #endfor
+            </tbody>
+        </table>
+    </div>
+    #endexport
+#endextend

@@ -1,0 +1,70 @@
+#extend("layouts/base"):
+    #export("styles"):
+    <style>
+        .sidebar {
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            width: 240px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            padding: 20px 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-header { padding: 0 20px 20px; border-bottom: 1px solid var(--border); }
+        .sidebar-header h1 { font-size: 20px; font-weight: 700; }
+        .sidebar-nav { flex: 1; padding: 12px 8px; }
+        .sidebar-nav a {
+            display: flex; align-items: center; gap: 10px;
+            padding: 8px 12px; border-radius: 6px;
+            color: var(--text-muted); font-size: 14px;
+            text-decoration: none;
+        }
+        .sidebar-nav a:hover, .sidebar-nav a.active { background: var(--bg-tertiary); color: var(--text); }
+        .sidebar-footer { padding: 12px 20px; border-top: 1px solid var(--border); }
+        .sidebar-footer .user-info { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+
+        .main-content { margin-left: 240px; padding: 32px; min-height: 100vh; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .page-header h2 { font-size: 24px; font-weight: 600; }
+    </style>
+    #endexport
+
+    #export("body"):
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>Locker</h1>
+        </div>
+        <div class="sidebar-nav">
+            #if(workspace):
+            <a href="/#(workspace.slug)/files">Files</a>
+            <a href="/#(workspace.slug)/chat">Chat</a>
+            <a href="/#(workspace.slug)/terminal">Terminal</a>
+            <a href="/#(workspace.slug)/shares">Shares</a>
+            <a href="/#(workspace.slug)/upload-links">Upload Links</a>
+            <a href="/#(workspace.slug)/tracked-links">Tracked</a>
+            <a href="/#(workspace.slug)/knowledge-bases">Knowledge</a>
+            <a href="/#(workspace.slug)/tags">Tags</a>
+            <a href="/#(workspace.slug)/members">Members</a>
+            <a href="/#(workspace.slug)/plugins">Plugins</a>
+            <a href="/#(workspace.slug)/s3-keys">S3 API</a>
+            <a href="/#(workspace.slug)/stores">Stores</a>
+            <a href="/#(workspace.slug)/storage">Storage</a>
+            <a href="/#(workspace.slug)/settings">Settings</a>
+            #endif
+            <a href="/workspaces">Workspaces</a>
+            <a href="/notifications">Notifications</a>
+            <a href="/settings/account">Account</a>
+        </div>
+        <div class="sidebar-footer">
+            <div class="user-info">#(user.email)</div>
+            <form method="post" action="/logout">
+                <button type="submit" class="btn btn-secondary btn-sm" style="width:100%;">Logout</button>
+            </form>
+        </div>
+    </nav>
+    <main class="main-content">
+        #import("content")
+    </main>
+    #endexport
+#endextend
